@@ -33,8 +33,19 @@
   .note { border-left: 4px solid var(--ink); background:#f2f2f2; padding: 10px 14px; margin: 10px 0 18px;
           border-radius: 0 6px 6px 0; }
   .q { margin-top: 18px; font-weight: 600; }
-  input[type=number] { font: inherit; width: 110px; padding: 8px 10px; border: 1.5px solid #9a9a9a;
-                       border-radius: 6px; }
+  .slider { display:flex; align-items:center; gap:14px; margin-top: 10px; }
+  .slider input[type=range] { flex: 1; -webkit-appearance: none; appearance: none; background: transparent;
+                              height: 28px; cursor: pointer; margin: 0; }
+  .slider input[type=range]::-webkit-slider-runnable-track { height: 8px; background: #e3e3e3; border-radius: 4px; }
+  .slider input[type=range]::-moz-range-track { height: 8px; background: #e3e3e3; border-radius: 4px; }
+  .slider input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px;
+      margin-top: -7px; border-radius: 50%; background: var(--make); border: 2px solid #fff;
+      box-shadow: 0 0 0 1px var(--make); }
+  .slider input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%;
+      background: var(--make); border: 2px solid #fff; }
+  .slider .val { width: 64px; text-align: right; font-size: 1.35em; font-weight: 700; }
+  .ticks { display:flex; justify-content:space-between; color: var(--muted); font-size: .8em;
+           margin-right: 78px; padding: 0 2px; }
   textarea { font: inherit; width: 100%; min-height: 110px; padding: 8px; border:1.5px solid #9a9a9a;
              border-radius: 6px; }
   select { font: inherit; padding: 6px; }
@@ -56,9 +67,6 @@ const VERSION = "exp1";
 // ---------------------------------------------------------------------------
 
 const STIMULI = [{"id": "rq1_k3_early_25", "seq": "oooxxxxxxx", "avg": 0.25}, {"id": "rq1_k3_late_25", "seq": "xxxxxxxooo", "avg": 0.25}, {"id": "rq1_k3_spread_25", "seq": "xoxxxoxxox", "avg": 0.25}, {"id": "rq1_k5_early_25", "seq": "oooooxxxxx", "avg": 0.25}, {"id": "rq1_k5_late_25", "seq": "xxxxxooooo", "avg": 0.25}, {"id": "rq1_k5_spread_25", "seq": "oxoxxoxoxo", "avg": 0.25}, {"id": "rq1_k7_early_25", "seq": "oooooooxxx", "avg": 0.25}, {"id": "rq1_k7_late_25", "seq": "xxxooooooo", "avg": 0.25}, {"id": "rq1_k7_spread_25", "seq": "oxoooxooxo", "avg": 0.25}, {"id": "rq1_k3_early_38", "seq": "oooxxxxxxx", "avg": 0.38}, {"id": "rq1_k3_late_38", "seq": "xxxxxxxooo", "avg": 0.38}, {"id": "rq1_k3_spread_38", "seq": "xoxxxoxxox", "avg": 0.38}, {"id": "rq1_k5_early_38", "seq": "oooooxxxxx", "avg": 0.38}, {"id": "rq1_k5_late_38", "seq": "xxxxxooooo", "avg": 0.38}, {"id": "rq1_k5_spread_38", "seq": "oxoxxoxoxo", "avg": 0.38}, {"id": "rq1_k7_early_38", "seq": "oooooooxxx", "avg": 0.38}, {"id": "rq1_k7_late_38", "seq": "xxxooooooo", "avg": 0.38}, {"id": "rq1_k7_spread_38", "seq": "oxoooxooxo", "avg": 0.38}, {"id": "rq2_cold_none", "seq": "oxxoxxxxx", "avg": 0.38}, {"id": "rq2_cold_make", "seq": "oxxoxxxxxo", "avg": 0.38}, {"id": "rq2_cold_lucky_make", "seq": "oxxoxxxxxL", "avg": 0.38}, {"id": "rq2_hot_none", "seq": "xooxooooo", "avg": 0.38}, {"id": "rq2_hot_miss", "seq": "xooxooooox", "avg": 0.38}, {"id": "rq2_hot_fouled_miss", "seq": "xooxoooooF", "avg": 0.38}, {"id": "rq3_hot_chosen_hard_miss", "seq": "xooxoooooH", "avg": 0.38}, {"id": "rq3_hot_forced_hard_miss", "seq": "xooxoooooB", "avg": 0.38}];
-
-// Practice trial (not analysed).
-const PRACTICE = { id: "practice", seq: "xoxxoxxox", avg: 0.33 };
 
 // What each annotated shot code looks like on screen.
 const NOTES = {
@@ -108,104 +116,68 @@ function shotsHTML(seq) {
 }
 
 // ---------------------------------------------------------------------------
-function consent() {
+function start() {
   el(`<div class="card">
     <h1>Predicting basketball shots</h1>
-    <p>This is a short study for a class project (MIT 9.66, Computational Cognitive Science).
-    You will see what happened on some basketball players' recent shots and guess how likely
-    each player is to make his next shot. It takes about <b>10 minutes</b>.</p>
-    <p>There are no right or wrong answers; we are interested in your intuitions.
-    We do not record your name or any identifying information. Your answers are anonymous and will
-    only be used, in summary form, for a class report. You may stop at any time by closing the page.</p>
-    <p>By clicking the button below you agree to take part.</p>
-    <button onclick="instructions()">I agree, start</button>
-  </div>`);
-}
-
-function instructions() {
-  el(`<div class="card">
-    <h1>Instructions</h1>
-    <p>Each screen shows a <b>different professional player</b> during a game. You will see:</p>
-    <ul>
-      <li>his <b>3-point percentage for the season</b> (the share of his 3-point shots he made
-          over the whole season, a good summary of his overall shooting skill), and</li>
-      <li>his <b>last 9 or 10 three-point attempts in this game</b>, in order from the earliest
-          (left) to the most recent (right). A dark box means the shot went in; a white box means it missed.</li>
-    </ul>
-    <p>Sometimes there is a note about one shot (marked with <b>*</b>). Read it carefully.</p>
-    <p>Your task: estimate the <b>probability (0&ndash;100%) that his next 3-point attempt in this game goes in</b>.
-    You do not know in advance what kind of shot it will be: think of it as one of his typical attempts.</p>
-    <p>People often feel that a player's <b>form</b> (being &ldquo;hot&rdquo; or &ldquo;cold&rdquo;) can matter in a game,
-    in addition to his skill. Use whatever information you think is relevant; it is fine to give the season
-    percentage if you think nothing else matters.</p>
-    <p>There are ${STIMULI.length} players, plus one practice screen first.</p>
-    <button onclick="runTrial(-1)">Start the practice screen</button>
+    <button onclick="runTrial(0)">Start</button>
   </div>`);
 }
 
 function runTrial(i) {
-  const practice = i < 0;
-  const st = practice ? PRACTICE : order[i];
-  const jersey = practice ? "Practice" : `Player #${jerseys[i]}`;
+    const st = order[i];
+  const jersey = `Player #${jerseys[i]}`;
   const t0 = performance.now();
   el(`<div class="card">
-    <div class="progress">${practice ? "Practice screen (not counted)" : `Player ${i + 1} of ${order.length}`}</div>
+    <div class="progress">${i + 1} / ${order.length}</div>
     <h1>${jersey}</h1>
     <div class="avg">Season 3-point percentage: <b>${Math.round(st.avg * 100)}%</b></div>
     <div>Last ${st.seq.length} three-point attempts in this game:</div>
     ${shotsHTML(st.seq)}
     <div class="q">What is the probability that his next 3-point attempt goes in?</div>
-    <div><input id="resp" type="number" min="0" max="100" step="1" inputmode="numeric"> %</div>
+    <div class="slider">
+      <!-- The slider starts at the season percentage. -->
+      <input id="resp" type="range" min="0" max="100" step="1" value="${Math.round(st.avg * 100)}">
+      <div class="val" id="val">${Math.round(st.avg * 100)} %</div>
+    </div>
+    <div class="ticks"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span></div>
     <div class="err" id="err"></div>
     <button id="next">Next</button>
   </div>`);
   const input = document.getElementById("resp");
-  input.focus();
+  const showVal = () => { document.getElementById("val").textContent = input.value + " %"; };
+  input.addEventListener("input", showVal);
+  let sent = false;
   const submit = () => {
-    const v = input.value.trim();
-    const x = Number(v);
-    if (v === "" || !Number.isFinite(x) || x < 0 || x > 100) {
-      document.getElementById("err").textContent = "Please enter a number from 0 to 100.";
-      return;
-    }
-    if (!practice) {
-      trials.push({ pid, trial: i + 1, item: st.id, seq: st.seq, avg: st.avg, jersey: jerseys[i],
+    if (sent) return;
+    sent = true;
+    document.onkeydown = null;
+    const x = Number(input.value);
+    trials.push({ pid, trial: i + 1, item: st.id, seq: st.seq, avg: st.avg, jersey: jerseys[i],
                     response: x, rt_ms: Math.round(performance.now() - t0) });
-    }
-    if (practice) practiceDone();
-    else if (i + 1 < order.length) runTrial(i + 1);
+    if (i + 1 < order.length) runTrial(i + 1);
     else questions();
   };
   document.getElementById("next").onclick = submit;
-  input.onkeydown = e => { if (e.key === "Enter") submit(); };
-}
-
-function practiceDone() {
-  el(`<div class="card">
-    <h1>Ready?</h1>
-    <p>That was the practice screen. Now come the ${STIMULI.length} real players. Each one is a different player.</p>
-    <button onclick="runTrial(0)">Start</button>
-  </div>`);
+  // Keyboard: left/right arrows move the slider by 1, Enter goes to the next player.
+  // A held-down Enter (key repeat) and an Enter in the first 300 ms are ignored,
+  // so one key press cannot skip a player by accident.
+  document.onkeydown = e => {
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      e.preventDefault();
+      const d = e.key === "ArrowLeft" ? -1 : 1;
+      input.value = Math.min(100, Math.max(0, Number(input.value) + d));
+      showVal();
+    } else if (e.key === "Enter" && !e.repeat && performance.now() - t0 > 300) {
+      e.preventDefault();
+      submit();
+    }
+  };
 }
 
 function questions() {
   el(`<div class="card">
-    <h1>Almost done</h1>
-    <label class="block" for="strategy">How did you make your guesses? What information did you use, and how?</label>
+    <label class="block" for="strategy">How did you make your guesses?</label>
     <textarea id="strategy"></textarea>
-    <label class="block" for="fan">How much do you follow basketball?</label>
-    <select id="fan">
-      <option value="">(choose)</option>
-      <option>1 - not at all</option><option>2</option><option>3</option><option>4</option>
-      <option>5 - I watch games regularly</option>
-    </select>
-    <label class="block" for="hothand">Before this study, had you heard of the &ldquo;hot hand&rdquo; or research on it?</label>
-    <select id="hothand">
-      <option value="">(choose)</option><option>No</option><option>Heard of it</option>
-      <option>Know the research</option>
-    </select>
-    <label class="block" for="comments">Any other comments? (optional)</label>
-    <textarea id="comments" style="min-height:60px"></textarea>
     <div class="err" id="err"></div>
     <button onclick="finish()">Submit</button>
   </div>`);
@@ -219,14 +191,7 @@ function payload() {
 async function finish() {
   survey = {
     strategy: document.getElementById("strategy").value.trim(),
-    fan: document.getElementById("fan").value,
-    hothand: document.getElementById("hothand").value,
-    comments: document.getElementById("comments").value.trim(),
   };
-  if (!survey.strategy || !survey.fan || !survey.hothand) {
-    document.getElementById("err").textContent = "Please answer the first three questions.";
-    return;
-  }
   const data = payload();
   try { localStorage.setItem("hothand_" + pid, JSON.stringify(data)); } catch (e) {}
   el(`<div class="card"><h1>Sending your answers&hellip;</h1></div>`);
@@ -247,19 +212,13 @@ function done(ok, data) {
   const blob = new Blob([JSON.stringify(data, null, 1)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   el(`<div class="card">
-    <h1>Thank you!</h1>
-    ${ok ? "<p>Your answers have been recorded. You can close this page.</p>"
-         : `<p><b>Your answers could not be sent automatically.</b> Please download the file below and send it to the
-            person who gave you this link.</p>`}
-    <p class="muted">${ok ? "If you were asked to, you can also keep a copy: " : ""}
-      <a href="${url}" download="hothand_${pid}.json">download my answers</a></p>
-    <p class="muted">About this study: people often believe that a player who has just made several shots in a row
-    is &ldquo;hot&rdquo; and more likely to make the next one (the &ldquo;hot hand&rdquo;). We compare people's guesses with
-    several computer models of how spectators might reason about a player's hidden form.</p>
+    <h1>${ok ? "Thank you!" : "Not sent"}</h1>
+    ${ok ? "" : "<p>Please download this file and send it to the experimenter.</p>"}
+    <p class="muted"><a href="${url}" download="hothand_${pid}.json">download answers</a></p>
   </div>`);
 }
 
-consent();
+start();
 </script>
 </body>
 </html>
