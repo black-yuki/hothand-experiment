@@ -46,12 +46,7 @@
   .slider .val { width: 64px; text-align: right; font-size: 1.35em; font-weight: 700; }
   .ticks { display:flex; justify-content:space-between; color: var(--muted); font-size: .8em;
            margin-right: 78px; padding: 0 2px; }
-  textarea { font: inherit; width: 100%; min-height: 110px; padding: 8px; border:1.5px solid #9a9a9a;
-             border-radius: 6px; }
-  select { font: inherit; padding: 6px; }
   .err { color: #b3261e; font-size: .9em; min-height: 1.3em; }
-  label.block { display:block; margin: 14px 0 6px; font-weight: 600; }
-  ul { padding-left: 1.2em; }
 </style>
 </head>
 <body>
@@ -63,7 +58,6 @@
 // Paste the Google Apps Script web-app URL here (see experiment/README.md).
 // If it is left empty, responses are only offered as a file download.
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxYUpijprk0gHdewt6X5fc25LQ5BnVNhPTDcYzcXdJH-IMF_lFMRXMj8gCiD5HYrqyj/exec";
-const VERSION = "exp1";
 // ---------------------------------------------------------------------------
 
 const STIMULI = [{"id": "rq1_k3_early_25", "seq": "oooxxxxxxx", "avg": 0.25}, {"id": "rq1_k3_late_25", "seq": "xxxxxxxooo", "avg": 0.25}, {"id": "rq1_k3_spread_25", "seq": "xoxxxoxxox", "avg": 0.25}, {"id": "rq1_k5_early_25", "seq": "oooooxxxxx", "avg": 0.25}, {"id": "rq1_k5_late_25", "seq": "xxxxxooooo", "avg": 0.25}, {"id": "rq1_k5_spread_25", "seq": "oxoxxoxoxo", "avg": 0.25}, {"id": "rq1_k7_early_25", "seq": "oooooooxxx", "avg": 0.25}, {"id": "rq1_k7_late_25", "seq": "xxxooooooo", "avg": 0.25}, {"id": "rq1_k7_spread_25", "seq": "oxoooxooxo", "avg": 0.25}, {"id": "rq1_k3_early_38", "seq": "oooxxxxxxx", "avg": 0.38}, {"id": "rq1_k3_late_38", "seq": "xxxxxxxooo", "avg": 0.38}, {"id": "rq1_k3_spread_38", "seq": "xoxxxoxxox", "avg": 0.38}, {"id": "rq1_k5_early_38", "seq": "oooooxxxxx", "avg": 0.38}, {"id": "rq1_k5_late_38", "seq": "xxxxxooooo", "avg": 0.38}, {"id": "rq1_k5_spread_38", "seq": "oxoxxoxoxo", "avg": 0.38}, {"id": "rq1_k7_early_38", "seq": "oooooooxxx", "avg": 0.38}, {"id": "rq1_k7_late_38", "seq": "xxxooooooo", "avg": 0.38}, {"id": "rq1_k7_spread_38", "seq": "oxoooxooxo", "avg": 0.38}, {"id": "rq2_cold_none", "seq": "oxxoxxxxx", "avg": 0.38}, {"id": "rq2_cold_make", "seq": "oxxoxxxxxo", "avg": 0.38}, {"id": "rq2_cold_lucky_make", "seq": "oxxoxxxxxL", "avg": 0.38}, {"id": "rq2_hot_none", "seq": "xooxooooo", "avg": 0.38}, {"id": "rq2_hot_miss", "seq": "xooxooooox", "avg": 0.38}, {"id": "rq2_hot_fouled_miss", "seq": "xooxoooooF", "avg": 0.38}, {"id": "rq3_hot_chosen_hard_miss", "seq": "xooxoooooH", "avg": 0.38}, {"id": "rq3_hot_forced_hard_miss", "seq": "xooxoooooB", "avg": 0.38}];
@@ -79,10 +73,7 @@ const NOTES = {
 // ---------------------------------------------------------------------------
 const app = document.getElementById("app");
 const pid = Math.random().toString(36).slice(2, 10);
-const startedAt = new Date().toISOString();
-const params = new URLSearchParams(location.search);
 const trials = [];
-let survey = {};
 
 function shuffle(a) {
   a = a.slice();
@@ -152,10 +143,9 @@ function runTrial(i) {
     sent = true;
     document.onkeydown = null;
     const x = Number(input.value);
-    trials.push({ pid, trial: i + 1, item: st.id, seq: st.seq, avg: st.avg, jersey: jerseys[i],
-                    response: x, rt_ms: Math.round(performance.now() - t0) });
+    trials.push({ pid, trial: i + 1, item: st.id, seq: st.seq, avg: st.avg, response: x });
     if (i + 1 < order.length) runTrial(i + 1);
-    else questions();
+    else finish();
   };
   document.getElementById("next").onclick = submit;
   // Keyboard: left/right arrows move the slider by 1, Enter goes to the next player.
@@ -174,25 +164,8 @@ function runTrial(i) {
   };
 }
 
-function questions() {
-  el(`<div class="card">
-    <label class="block" for="strategy">How did you make your guesses?</label>
-    <textarea id="strategy"></textarea>
-    <div class="err" id="err"></div>
-    <button onclick="finish()">Submit</button>
-  </div>`);
-}
-
-function payload() {
-  return { version: VERSION, pid, startedAt, finishedAt: new Date().toISOString(),
-           source: params.get("src") || "", userAgent: navigator.userAgent, survey, trials };
-}
-
 async function finish() {
-  survey = {
-    strategy: document.getElementById("strategy").value.trim(),
-  };
-  const data = payload();
+  const data = { pid, trials };
   try { localStorage.setItem("hothand_" + pid, JSON.stringify(data)); } catch (e) {}
   el(`<div class="card"><h1>Sending your answers&hellip;</h1></div>`);
   let ok = false;
